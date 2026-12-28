@@ -68,13 +68,14 @@
     <div class="stat">Score: <span id="scoreVal">0</span></div>
     <div class="stat">Best: <span id="bestVal">0</span></div>
     <div class="stat">Lv: <span id="levelVal">1</span></div>
+    <button id="wallsBtn" class="mini-btn" type="button">Walls: OPEN</button>
     <button id="pauseBtn" class="mini-btn" type="button">Pause</button>
     <button id="soundBtn" class="mini-btn" type="button">Sound: ON</button>
   </div>
   <canvas id="canvas" width="320" height="320"></canvas>
   <div id="overlay">
     <h2 id="overlayTitle">NOKIA SNAKE</h2>
-    <p id="overlayMsg" style="margin:0 0 16px 0; color:#ccc; font-size:clamp(14px,4vw,16px);">Abda b-"3abda"</p>
+    <p id="overlayMsg" style="margin:0 0 16px 0; color:#ccc; font-size:clamp(14px,4vw,16px);">Abda b-"3abda" (Jnaba maftouha bhal Nokia)</p>
     <button id="startBtn" class="primary-btn" type="button">3abda</button>
   </div>
   <div id="swipe-hint">Swipe f ay blasa aw sta3ml l-azrar li taht</div>
@@ -92,6 +93,7 @@
   const scoreEl = document.getElementById('scoreVal');
   const bestEl = document.getElementById('bestVal');
   const levelEl = document.getElementById('levelVal');
+  const wallsBtn = document.getElementById('wallsBtn');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayMsg = document.getElementById('overlayMsg');
@@ -109,6 +111,7 @@
   bestEl.textContent = best;
 
   let snake, dir, nextDir, dirLocked, food, score, eatenCount, level, acc, lastTime, running, paused, raf;
+  let wrapWalls = true;
   let soundEnabled = true;
   let audioCtx = null;
 
@@ -215,10 +218,18 @@
     if (dir === 'left') head.x -= 1;
     if (dir === 'right') head.x += 1;
 
-    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
-      gameOver();
-      return;
+    if (wrapWalls) {
+      if (head.x < 0) head.x = COLS - 1;
+      else if (head.x >= COLS) head.x = 0;
+      if (head.y < 0) head.y = ROWS - 1;
+      else if (head.y >= ROWS) head.y = 0;
+    } else {
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+        gameOver();
+        return;
+      }
     }
+
     if (snake.some(s => s.x === head.x && s.y === head.y)) {
       gameOver();
       return;
@@ -244,9 +255,25 @@
     }
   }
 
+  function drawPortals() {
+    ctx.save();
+    if (wrapWalls) {
+      ctx.strokeStyle = 'rgba(0, 255, 0, 0.35)';
+      ctx.setLineDash([8, 8]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+    } else {
+      ctx.strokeStyle = '#f44';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, canvas.width - 3, canvas.height - 3);
+    }
+    ctx.restore();
+  }
+
   function draw() {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawPortals();
 
     ctx.fillStyle = '#ff2a2a';
     ctx.shadowColor = '#ff2a2a';
@@ -371,6 +398,14 @@
     else reset();
   });
 
+  wallsBtn.addEventListener('click', () => {
+    wallsBtn.blur();
+    wrapWalls = !wrapWalls;
+    wallsBtn.textContent = wrapWalls ? 'Walls: OPEN' : 'Walls: SOLID';
+    wallsBtn.classList.toggle('off', !wrapWalls);
+    if (snake) draw();
+  });
+
   pauseBtn.addEventListener('click', () => {
     pauseBtn.blur();
     togglePause();
@@ -401,12 +436,4 @@
   function fit() {
     const size = Math.min(window.innerWidth * 0.92, window.innerHeight * 0.44, 360);
     canvas.style.width = size + 'px';
-    canvas.style.height = size + 'px';
-  }
-
-  window.addEventListener('resize', fit);
-  fit();
-})();
-</script>
-</body>
-</html>
+    canvas.style.height = size

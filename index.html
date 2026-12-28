@@ -30,8 +30,8 @@
     justify-content: center;
   }
   h1 { margin: 0 0 8px 0; font-size: clamp(20px, 8vw, 34px); letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 0 8px #0f0, 0 0 16px #0f0; }
-  #topbar { margin-bottom: 10px; font-size: clamp(14px, 4.5vw, 20px); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
-  .stat { background: #111; padding: 6px 12px; border: 2px solid #0f0; border-radius: 8px; }
+  #topbar { margin-bottom: 10px; font-size: clamp(13px, 4vw, 18px); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .stat { background: #111; padding: 6px 10px; border: 2px solid #0f0; border-radius: 8px; }
   .mini-btn { background: #111; color: #0f0; border: 2px solid #0f0; border-radius: 8px; padding: 6px 10px; font-family: inherit; font-size: 13px; font-weight: bold; cursor: pointer; touch-action: manipulation; }
   .mini-btn:active, .mini-btn.off { background: #0f0; color: #000; }
   .mini-btn.off { opacity: 0.65; }
@@ -67,6 +67,7 @@
   <div id="topbar">
     <div class="stat">Score: <span id="scoreVal">0</span></div>
     <div class="stat">Best: <span id="bestVal">0</span></div>
+    <div class="stat">Lv: <span id="levelVal">1</span></div>
     <button id="pauseBtn" class="mini-btn" type="button">Pause</button>
     <button id="soundBtn" class="mini-btn" type="button">Sound: ON</button>
   </div>
@@ -90,6 +91,7 @@
   const ctx = canvas.getContext('2d');
   const scoreEl = document.getElementById('scoreVal');
   const bestEl = document.getElementById('bestVal');
+  const levelEl = document.getElementById('levelVal');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayMsg = document.getElementById('overlayMsg');
@@ -100,12 +102,13 @@
   const GRID = 20;
   const COLS = canvas.width / GRID;
   const ROWS = canvas.height / GRID;
+  const FOODS_PER_LEVEL = 5;
 
   let best = 0;
   try { best = Number(localStorage.getItem('snake_best') || 0); } catch (e) { best = 0; }
   bestEl.textContent = best;
 
-  let snake, dir, nextDir, dirLocked, food, score, acc, lastTime, running, paused, raf;
+  let snake, dir, nextDir, dirLocked, food, score, eatenCount, level, acc, lastTime, running, paused, raf;
   let soundEnabled = true;
   let audioCtx = null;
 
@@ -134,6 +137,12 @@
     setTimeout(() => playTone(880, 0.09, 'square', 0.05), 65);
   }
 
+  function playLevelUpSound() {
+    playTone(784, 0.07, 'square', 0.05);
+    setTimeout(() => playTone(988, 0.07, 'square', 0.05), 75);
+    setTimeout(() => playTone(1175, 0.12, 'square', 0.05), 150);
+  }
+
   function playGameOverSound() {
     playTone(300, 0.14, 'sawtooth', 0.06);
     setTimeout(() => playTone(210, 0.16, 'sawtooth', 0.06), 130);
@@ -146,7 +155,10 @@
     nextDir = 'right';
     dirLocked = false;
     score = 0;
+    eatenCount = 0;
+    level = 1;
     scoreEl.textContent = score;
+    levelEl.textContent = level;
     placeFood();
     running = true;
     paused = false;
@@ -167,7 +179,7 @@
       paused = true;
       pauseBtn.textContent = 'Resume';
       overlayTitle.textContent = 'PAUSED';
-      overlayMsg.textContent = 'Score: ' + score;
+      overlayMsg.textContent = 'Score: ' + score + ' — Lv: ' + level;
       startBtn.textContent = 'Resume';
       overlay.classList.add('paused-mode');
       overlay.classList.remove('hidden');
@@ -191,7 +203,7 @@
   }
 
   function speedMs() {
-    return Math.max(105, 195 - Math.floor(score / 10) * 3);
+    return Math.max(105, 195 - (level - 1) * 10);
   }
 
   function step() {
@@ -215,8 +227,17 @@
     snake.unshift(head);
     if (head.x === food.x && head.y === food.y) {
       score += 10;
+      eatenCount += 1;
       scoreEl.textContent = score;
-      playEatSound();
+
+      const newLevel = Math.floor(eatenCount / FOODS_PER_LEVEL) + 1;
+      if (newLevel > level) {
+        level = newLevel;
+        levelEl.textContent = level;
+        playLevelUpSound();
+      } else {
+        playEatSound();
+      }
       placeFood();
     } else {
       snake.pop();
@@ -252,10 +273,10 @@
       try { localStorage.setItem('snake_best', best); } catch (e) {}
       bestEl.textContent = best;
       overlayTitle.textContent = 'Record Jadid! 🐍';
-      overlayMsg.textContent = 'Score: ' + score + ' — Record: ' + best;
+      overlayMsg.textContent = 'Score: ' + score + ' — Lv: ' + level + ' — Best: ' + best;
     } else {
       overlayTitle.textContent = 'Kessert';
-      overlayMsg.textContent = 'Score: ' + score + ' — Record: ' + best;
+      overlayMsg.textContent = 'Score: ' + score + ' — Lv: ' + level + ' — Best: ' + best;
     }
     startBtn.textContent = '3awd';
     overlay.classList.remove('paused-mode');
